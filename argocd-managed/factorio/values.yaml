@@ -16,7 +16,7 @@ factorio-server-charts: # set values for wrapper/umbrella chart
         - ALL
   image:
     repository: docker.io/factoriotools/factorio
-    tag: "2.1.25"
+    tag: "2.1.26"
   service:
     type: ClusterIP
     port: 31497
