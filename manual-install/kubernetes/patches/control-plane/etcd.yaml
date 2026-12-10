@@ -3,10 +3,3 @@ cluster:
   etcd:
     advertisedSubnets:
       - 2000::/3
-    # Talos 1.15 restarts etcd whenever its listen addresses change, and listenSubnets
-    # defaults to advertisedSubnets, which only excludes the VIP from advertising. When
-    # a node took the VIP, etcd restarted, lost the VIP, and restarted again: a loop that
-    # broke etcd quorum on 1.15.0-beta.1. Keep the VIP out of the listen addresses too.
-    listenSubnets:
-      - 2000::/3
-      - "!2a05:f080:0:3800:beef::/128"
