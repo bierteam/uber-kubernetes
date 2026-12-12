@@ -95,7 +95,7 @@ spec:
           configMap:
             name: peerfinder-agent
 ---
-# Fixed address from the default pool (open from the internet on OPNsense);
+# Fixed address from the BGP-routed block of the default pool;
 # misc/dns.yaml points peerfinder.dn42.oscarr.nl at it.
 apiVersion: v1
 kind: Service
@@ -103,7 +103,7 @@ metadata:
   name: peerfinder-agent
   namespace: dn42-router
   annotations:
-    lbipam.cilium.io/ips: "2a05:f080:0:3800:1b::a"
+    lbipam.cilium.io/ips: "2a05:f080:0:38ff::9000"
 spec:
   type: LoadBalancer
   ipFamilies: [IPv6]
