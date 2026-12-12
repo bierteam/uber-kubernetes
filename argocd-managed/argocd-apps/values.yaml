@@ -29,6 +29,9 @@ argocdApps:
   - name: dn42-homepage
     docs: https://github.com/nginx/docker-nginx-unprivileged
     server: talos-cluster
+  - name: dn42-peerfinder
+    docs: https://peerfinder.dn42.dev
+    server: talos-cluster
   # - name: dns-updater
   #   podSecurity: restricted
   - name: drinkn
@@ -75,9 +78,6 @@ argocdApps:
     server: talos-cluster
   - name: open-webui
     docs: https://docs.openwebui.com/
-    server: talos-cluster
-  - name: peerfinder
-    docs: https://peerfinder.dn42.dev
     server: talos-cluster
   - name: rick
   # - name: shulker
