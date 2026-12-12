@@ -6,8 +6,6 @@ domains:
   - name: lab.oscarr.nl
   - name: ninoo.nl
   - name: oscarr.nl
-  - name: oscarrr.nl
-    issuer: letsencrypt-servfail
   - name: vdbrom.com
 
 ips:

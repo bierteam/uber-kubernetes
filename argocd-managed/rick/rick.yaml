@@ -179,8 +179,6 @@ data:
         link.href = "https://www.linkedin.com/in/nino-van-der-laan-baa3421ab/"
       } else if (currentURL.includes("0scar.nl")) {
         link.href = "https://www.linkedin.com/in/oscar-wieman/"
-      } else if (currentURL.includes("oscarrr.nl")) {
-        link.href = "https://www.linkedin.com/in/oscar-wieman/"
       } else if (currentURL.includes("doktermarjolein.nl")) {
         link.href = "https://www.linkedin.com/in/marjolein-v-61969514a/"
       } else {
@@ -318,7 +316,7 @@ spec:
   entryPoints:
     - websecure
   routes:
-    - match: Host(`ninoo.nl`) || Host(`doktermarjolein.nl`) || Host(`0scar.nl`) || Host(`oscarrr.nl`)
+    - match: Host(`ninoo.nl`) || Host(`doktermarjolein.nl`) || Host(`0scar.nl`)
       kind: Rule
       middlewares:
         - name: security-headers
