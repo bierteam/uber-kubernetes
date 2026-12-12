@@ -71,6 +71,13 @@ spec:
       recordType: AAAA
       targets:
         - 2a05:f080:0:3800:1b::9
+    # peerfinder.dn42.dev latency agent, the LoadBalancer Service
+    # peerfinder-agent in the dn42-router app (IPv6 only)
+    - dnsName: peerfinder.dn42.oscarr.nl
+      recordTTL: 1
+      recordType: AAAA
+      targets:
+        - 2a05:f080:0:3800:1b::a
 ---
 apiVersion: externaldns.k8s.io/v1alpha1
 kind: DNSEndpoint

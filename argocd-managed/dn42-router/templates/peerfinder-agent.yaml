@@ -1,0 +1,116 @@
+# Latency agent for https://peerfinder.dn42.dev, registered as node nl-hou01
+# (the server ID in our network entry) with endpoint
+# peerfinder.dn42.oscarr.nl:9000. The peerfinder connects to TCP 9000 and
+# sends HMAC-signed requests to ping an IP; the agent pings it and answers.
+# The targets are peers' internet addresses (tunnel endpoints), not dn42 ones,
+# so this is an ordinary pod: its pings leave like any pod's traffic,
+# masqueraded to its node's address. All nodes share the uplink, so any node
+# measures the same latency. IPv6 only, like the cluster: IPv4 targets come
+# back unreachable.
+#
+# files/peerfinder-agent.py is the upstream agent (v1.2.0), reviewed and kept
+# here instead of fetched at start. Update: download agent/peerfinder-agent.py
+# from the peerfinder again and review the diff.
+#
+# Busybox ping prints min/avg/max without mdev, which the agent can't parse,
+# so the container installs iputils-ping at start (as upstream's Dockerfile
+# does). That needs root, but no capabilities: ping uses unprivileged ICMP
+# sockets, allowed by the ping_group_range sysctl.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: peerfinder-agent
+  namespace: dn42-router
+data:
+  peerfinder-agent.py: |
+{{ .Files.Get "files/peerfinder-agent.py" | indent 4 }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: peerfinder-agent
+  namespace: dn42-router
+  labels:
+    app.kubernetes.io/name: peerfinder-agent
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: peerfinder-agent
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: peerfinder-agent
+      annotations:
+        checksum/script: {{ .Files.Get "files/peerfinder-agent.py" | sha256sum }}
+    spec:
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+        sysctls:
+          # covers ICMPv6 too
+          - name: net.ipv4.ping_group_range
+            value: "0 2147483647"
+      containers:
+        - name: agent
+          image: python:3.14-alpine
+          command:
+            - sh
+            - -c
+            - apk add --no-cache iputils-ping >/dev/null && exec python3 /agent/peerfinder-agent.py
+          env:
+            - name: LISTEN_PORT
+              value: "9000"
+            - name: SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: peerfinder-agent
+                  key: SECRET_KEY
+          ports:
+            - name: agent
+              containerPort: 9000
+              protocol: TCP
+          readinessProbe:
+            tcpSocket:
+              port: agent
+            periodSeconds: 30
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+          volumeMounts:
+            - name: script
+              mountPath: /agent
+              readOnly: true
+      volumes:
+        - name: script
+          configMap:
+            name: peerfinder-agent
+---
+# Fixed address from the default pool (open from the internet on OPNsense);
+# misc/dns.yaml points peerfinder.dn42.oscarr.nl at it.
+apiVersion: v1
+kind: Service
+metadata:
+  name: peerfinder-agent
+  namespace: dn42-router
+  annotations:
+    lbipam.cilium.io/ips: "2a05:f080:0:3800:1b::a"
+spec:
+  type: LoadBalancer
+  ipFamilies: [IPv6]
+  selector:
+    app.kubernetes.io/name: peerfinder-agent
+  ports:
+    - name: agent
+      port: 9000
+      targetPort: agent
+      protocol: TCP
