@@ -4,32 +4,23 @@
 # sends HMAC-signed requests to ping an IP; the agent pings it and answers.
 # The targets are peers' internet addresses (tunnel endpoints), not dn42 ones,
 # so this is an ordinary pod: its pings leave like any pod's traffic,
-# masqueraded to its node's address. All nodes share the uplink, so any node
-# measures the same latency. IPv6 only, like the cluster: IPv4 targets come
-# back unreachable.
+# masqueraded to its node's address. IPv6 only, like the cluster: IPv4
+# targets come back unreachable.
 #
-# files/peerfinder-agent.py is the upstream agent (v1.2.0), reviewed and kept
-# here instead of fetched at start. Update: download agent/peerfinder-agent.py
-# from the peerfinder again and review the diff.
+# peerfinder-agent.py is the upstream agent (v1.2.0), reviewed and kept here
+# instead of fetched at start. Update: download agent/peerfinder-agent.py from
+# the peerfinder again and review the diff.
 #
 # Busybox ping prints min/avg/max without mdev, which the agent can't parse,
-# so the container installs iputils-ping at start (as upstream's Dockerfile
-# does). That needs root, but no capabilities: ping uses unprivileged ICMP
-# sockets, allowed by the ping_group_range sysctl.
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: peerfinder-agent
-  namespace: dn42-router
-data:
-  peerfinder-agent.py: |
-{{ .Files.Get "files/peerfinder-agent.py" | indent 4 }}
----
+# so the container installs iputils-ping at start, as an unprivileged user:
+# apk --usermode into /tmp. The agent runs ping with only PATH and the locale
+# in its environment, so a wrapper on PATH supplies the library path for
+# libcap. No capabilities: ping uses unprivileged ICMP sockets, allowed by
+# the ping_group_range sysctl.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: peerfinder-agent
-  namespace: dn42-router
   labels:
     app.kubernetes.io/name: peerfinder-agent
 spec:
@@ -41,12 +32,13 @@ spec:
     metadata:
       labels:
         app.kubernetes.io/name: peerfinder-agent
-      annotations:
-        checksum/script: {{ .Files.Get "files/peerfinder-agent.py" | sha256sum }}
     spec:
       enableServiceLinks: false
       automountServiceAccountToken: false
       securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
         seccompProfile:
           type: RuntimeDefault
         sysctls:
@@ -58,8 +50,15 @@ spec:
           image: python:3.15-alpine
           command:
             - sh
-            - -c
-            - apk add --no-cache iputils-ping >/dev/null && exec python3 /agent/peerfinder-agent.py
+            - -ec
+            - |
+              R=/tmp/root
+              mkdir -p $R/etc/apk /tmp/bin
+              cp -r /etc/apk/repositories /etc/apk/keys $R/etc/apk/
+              apk add --usermode --root $R --initdb --no-cache --no-scripts iputils-ping >/dev/null
+              printf '#!/bin/sh\nLD_LIBRARY_PATH=%s/usr/lib exec %s/bin/ping "$@"\n' $R $R > /tmp/bin/ping
+              chmod +x /tmp/bin/ping
+              PATH=/tmp/bin:$PATH exec python3 /agent/peerfinder-agent.py
           env:
             - name: LISTEN_PORT
               value: "9000"
@@ -78,6 +77,7 @@ spec:
             periodSeconds: 30
           securityContext:
             allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
             capabilities:
               drop: [ALL]
           resources:
@@ -90,7 +90,12 @@ spec:
             - name: script
               mountPath: /agent
               readOnly: true
+            - name: tmp
+              mountPath: /tmp
       volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 32Mi
         - name: script
           configMap:
             name: peerfinder-agent
@@ -101,7 +106,6 @@ apiVersion: v1
 kind: Service
 metadata:
   name: peerfinder-agent
-  namespace: dn42-router
   annotations:
     lbipam.cilium.io/ips: "2a05:f080:0:38ff::9000"
 spec:

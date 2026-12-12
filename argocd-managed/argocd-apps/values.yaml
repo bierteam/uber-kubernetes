@@ -76,6 +76,9 @@ argocdApps:
   - name: open-webui
     docs: https://docs.openwebui.com/
     server: talos-cluster
+  - name: peerfinder
+    docs: https://peerfinder.dn42.dev
+    server: talos-cluster
   - name: rick
   # - name: shulker
   #   server: talos-cluster
