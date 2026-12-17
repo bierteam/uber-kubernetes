@@ -1,5 +1,5 @@
 ---
-cluster:
-  etcd:
-    advertisedSubnets:
-      - 2000::/3
+apiVersion: v1alpha1
+kind: EtcdMemberConfig
+advertisedSubnets:
+  - 2000::/3

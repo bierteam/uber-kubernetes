@@ -27,9 +27,14 @@ encrypted file as-is and fails.
 | `patches/control-plane/` | Control planes only |
 | `patches/node/<host>/` | Per-node: `talos5/` pins the install disk by WWID and loads the NVIDIA modules |
 
-Patches merge in that order, lexicographically within a directory — hence the
-numeric prefixes. `.yaml.tpl` files are Go templates with `.Node.Host`,
-`.Node.Role`, `.Data` and sprig functions available.
+Patches merge in that order, lexicographically within a directory. A document
+with the same kind and name in a later directory **replaces** the earlier one
+instead of merging into it, which is why `all/volumes.yaml.tpl` adds the TPM
+encryption for the SecureBoot nodes itself instead of a control-plane override.
+`.yaml.tpl` files are Go templates with the whole `topf.yaml` (`.Node.*`,
+`.Nodes`, `.Data`, …) and [sprout](https://docs.atom.codes/sprout) functions
+available. Since topf 0.7 these are sprout, not sprig: list/map functions take
+the collection last (`get "key" $map`).
 
 `secureboot` and `schematicId` are set **per node**, not cluster-wide. This is
 required, not redundant: topf resolves secureboot as `node || cluster`, so a
@@ -340,11 +345,11 @@ Then bump `kubernetesVersion` in topf.yaml to match and commit.
 
 ## Config documents
 
-Talos 1.14 split `v1alpha1` into typed documents, and topf 0.6 generates them, so
-almost every patch is now a document instead of a `machine.*` / `cluster.*` field.
-
-Only `cluster.etcd.advertisedSubnets` (`control-plane/etcd.yaml`) is still
-`v1alpha1`; it has no document equivalent yet.
+Talos 1.14 split `v1alpha1` into typed documents, and topf generates them, so
+every patch is a document instead of a `machine.*` / `cluster.*` field. The last
+one, `cluster.etcd`, became `EtcdMemberConfig` in Talos 1.15
+(`control-plane/etcd.yaml`); that needs topf >= 0.7, older versions can't parse
+the document.
 
 ```sh
 topf render -o output
@@ -365,6 +370,6 @@ next `topf apply` pushes the old CAs back and breaks the cluster.
 
 ## Other stuff
 
-- [Talos docs](https://docs.siderolabs.com/talos/v1.14/overview/what-is-talos)
+- [Talos docs](https://docs.siderolabs.com/talos/v1.15/overview/what-is-talos)
 - [topf docs](https://postfinance.github.io/topf/main/)
 - [Image Factory](https://factory.talos.dev/)

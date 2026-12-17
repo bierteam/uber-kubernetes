@@ -6,5 +6,6 @@ nameservers:
   - address: 2606:4700:4700::6400
   # - address: 2a00:1098:2b::1 # https://nat64.net/public-providers
 hostDNS:
-  enabled: false # https://github.com/siderolabs/talos/issues/9372
+  # Our CoreDNS forwards upstream itself; forwarding to host DNS would also
+  # need Cilium's bpf.hostLegacyRouting.
   forwardKubeDNSToHost: false
