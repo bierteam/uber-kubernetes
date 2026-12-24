@@ -74,7 +74,7 @@ spec:
               type: RuntimeDefault
           initContainers:
             - name: shutdown
-              image: ghcr.io/siderolabs/talosctl:v1.15.0-alpha.0@sha256:6ff2016eefb89a76c8d2e1b93717b0f0655b713b054e60269a554bc428c87945
+              image: ghcr.io/siderolabs/talosctl:v1.16.0-alpha.0@sha256:6dbef2a7101b6ec506be12667549cd23bda40b2aaf11fa25622339fd6dfb8274
               args:
                 - --talosconfig=/var/run/secrets/talos.dev/config
                 - --endpoints=$(NODE_IP)
