@@ -23,7 +23,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: frontend
-          image: xddxdd/bird-lg-go:v1.4.8@sha256:0a37cafdc3d9ba436df5bdad876ef61c8a8134c34344006b78aa5ffb3671c328
+          image: xddxdd/bird-lg-go:v1.5.0@sha256:576b66dff4a95f593a05db23f744f06a2db9eca3f1e1cd4fdec1add45335676d
           env:
             - name: BIRDLG_LISTEN
               value: "[::]:5000"
