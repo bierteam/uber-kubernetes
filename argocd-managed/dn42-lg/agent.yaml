@@ -29,7 +29,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: proxy
-          image: xddxdd/bird-lgproxy-go:v1.4.8@sha256:1fbd3cd6a1b500cd3146d99d5db15457750fd73951479bf9f12eb1329775642c
+          image: xddxdd/bird-lgproxy-go:v1.5.0@sha256:af6d85ac14e288a0ac49a2186efca3eaa64468feb907d06ba285d1817f335526
           env:
             - name: HOST_IP
               valueFrom:
