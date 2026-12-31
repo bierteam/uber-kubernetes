@@ -16,6 +16,17 @@ dn42-operator:
     # TransitHealthy; dn42-operator README "Transit probe").
     transitProbe:
       source: fd69:420:cafe:ffff::1
+      # Unicast targets, so the probe through the peer and the control reach
+      # the same server (the default anycast resolver and wiki reach
+      # whichever instance is nearest to the peer, which flagged healthy
+      # peers). The delegation servers of .dn42 (wiki.dn42 services/dns),
+      # each originated by a different AS: burble 2601, iedon 2189, 0119,
+      # gload 3914, 1080. Any reply byte counts, so an authoritative
+      # server's answer to the probe's ". NS" query will do. A target whose
+      # control fails isn't counted. d.delegation-servers (fd00:913e:130::400)
+      # left out: not routed in DN42 when this was written.
+      targets: >-
+        dns:[fd42:4242:2601:ac53::1]:53,dns:[fd42:4242:2189::1]:53,dns:[fd42:5d71:219:0:216:3eff:fe1e:22d6]:53,dns:[fdcf:8538:9ad5:1111::2]:53,dns:[fd86:bad:11b7:53::1]:53
       # snippets import with dn42_import_transit (defined in bird.conf below)
       birdArg: true
   # The keys are templates/secret-keys.yaml (SealedSecret dn42-wireguard-keys).
